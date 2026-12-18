@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kichik Daho — 8-9 yoshli bolalar uchun raqamli o'yinlar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Asosiy shrift va quvnoq fon */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #fff7ed 0%, #f0f9ff 50%, #fdf4ff 100%);
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Yumshoq suzuvchi animatsiya */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    .animate-float-delayed {
+      animation: floatSlow 5s ease-in-out 1.5s infinite;
+    }
+
+    /* Tugmalar uchun 3D bosilish effekti */
+    .btn-kid {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-kid:hover {
+      transform: translateY(-3px);
+    }
+    .btn-kid:active {
+      transform: translateY(2px);
+    }
+
+    /* Kartochka aylanishi (Juftini Top) */
+    .memory-card {
+      perspective: 800px;
+    }
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+    .memory-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1rem;
+    }
+    .memory-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Konfetti zarrachalari */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(380px) rotate(540deg) scale(0.5); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 15%;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall 1.3s ease-out forwards;
+    }
+
+    /* Yulduz Ushlagich arenasi */
+    .catcher-item {
+      position: absolute;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s ease;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12));
+    }
+    .catcher-item:active {
+      transform: scale(0.8);
+    }
+
+    /* Modal ochilish animatsiyasi */
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-pop {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- YUQORI NAVIGATSIYA PANELI -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b-4 border-amber-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-2 group">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md group-hover:rotate-6 transition-transform">
+          🚀
+        </div>
+        <div>
+          <span class="font-display text-2xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
+            Kichik Daho
+          </span>
+          <span class="block text-[11px] font-bold text-slate-500 -mt-1">Bolalar O'yinlari • 8-9 yosh</span>
+        </div>
+      </a>
+
+      <!-- Yulduzchalar va Tovush tugmasi -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Tovush tugmasi -->
+        <button id="soundToggleBtn" onclick="toggleSound()" class="btn-kid flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold text-sm border-2 border-sky-200" title="Tovushni yoqish/o'chirish">
+          <span id="soundIcon" class="text-lg">🔊</span>
+          <span class="hidden sm:inline" id="soundText">Tovush: Yoqilgan</span>
+        </button>
+
+        <!-- Yulduzchalar hisoblagichi -->
+        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 shadow-sm">
+          <span class="text-sm font-extrabold text-amber-800">Yulduzchalarim:</span>
+          <span class="font-display text-lg font-bold text-amber-600">⭐ <span id="totalStarsDisplay">0</span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ASOSIY QISM -->
+  <main class="flex-1">
+
+    <!-- QUTLOV (HERO) BO'LIMI -->
+    <section class="max-w-6xl mx-auto px-4 pt-8 pb-6 sm:pt-12 sm:pb-10">
+      <div class="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white p-7 sm:p-12 shadow-xl border-4 border-white">
+        <!-- Bezak emoji elementlar -->
+        <div class="absolute top-4 right-8 text-5xl sm:text-6xl opacity-80 animate-float pointer-events-none select-none">⭐</div>
+        <div class="absolute bottom-4 right-24 text-4xl sm:text-5xl opacity-80 animate-float-delayed pointer-events-none select-none">🎮</div>
+        <div class="absolute top-12 left-6 text-4xl opacity-25 pointer-events-none select-none">🧩</div>
+
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-block px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-sm font-bold mb-4">
+            ✨ O'ynab o'rganish — eng qiziqarli yo'l!
+          </span>
+          <h1 class="font-display text-3xl sm:text-5xl font-bold leading-tight mb-4">
+            Salom, yosh qahramon! O'ynashga va o'rganishga tayyormisiz?
+          </h1>
+          <p class="text-indigo-50 text-base sm:text-lg font-semibold mb-7 max-w-xl">
+            Matematika, xotira, chaqqonlik va mantiq o'yinlarini o'ynang, yulduzchalar yig'ing hamda barcha yutuq nishonlarini qo'lga kiriting!
+          </p>
+          <a href="#oyinlar" class="btn-kid inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-lg shadow-lg border-b-4 border-amber-600">
+            <span>O'yinni boshlash</span>
+            <span>🎯</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- YUTUQLARIM (BADGES) BO'LIMI -->
+    <section class="max-w-6xl mx-auto px-4 pb-8">
+      <div class="bg-white/90 rounded-3xl p-5 sm:p-6 border-4 border-emerald-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <span>🏆</span> Yutuqlarim
+          </h2>
+          <span class="text-sm font-bold text-slate-500">Yulduzcha yig'ib nishonlarni oching!</span>
+        </div>
+        <div id="badgesContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <!-- JavaScript orqali to'ldiriladi -->
+        </div>
+      </div>
+    </section>
+
+    <!-- KATEGORIYALAR VA O'YINLAR RO'YXATI -->
+    <section id="oyinlar" class="max-w-6xl mx-auto px-4 pb-16 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-800 flex items-center gap-2">
+          <span>🎲</span> Qiziqarli O'yinlar
+        </h2>
+
+        <!-- Kategoriya filtrlari -->
+        <div class="flex flex-wrap gap-2" id="categoryFilters">
+          <button data-cat="all" class="filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-indigo-600 text-white shadow-sm border-2 border-indigo-600">
+            Barchasi
+          </button>
+          <button data-cat="matematika" class="filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:border-indigo-300">
+            🔢 Matematika
+          </button>
+          <button data-cat="xotira" class="filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:border-indigo-300">
+            🧠 Xotira
+          </button>
+          <button data-cat="reaksiya" class="filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:border-indigo-300">
+            ⚡ Reaksiya
+          </button>
+          <button data-cat="mantiq" class="filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:border-indigo-300">
+            🎨 Mantiq
+          </button>
+        </div>
+      </div>
+
+      <!-- O'yin kartochkalari gridi -->
+      <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- 1. Tezkor Matematika -->
+        <article data-category="matematika" class="game-card bg-white rounded-[1.75rem] p-5 border-4 border-sky-200 shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-500 flex items-center justify-center text-3xl shadow-md mb-4">
+              🔢
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold mb-2">Matematika</span>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Tezkor Matematika</h3>
+            <p class="text-sm font-semibold text-slate-500 mb-5">
+              Qo'shish, ayirish va oson ko'paytirish misollarini yechib, yulduzchalar ishlang!
+            </p>
+          </div>
+          <button onclick="openGame('math')" class="btn-kid w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold shadow-md border-b-4 border-sky-700">
+            O'ynash ▶️
+          </button>
+        </article>
+
+        <!-- 2. Juftini Top -->
+        <article data-category="xotira" class="game-card bg-white rounded-[1.75rem] p-5 border-4 border-emerald-200 shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-3xl shadow-md mb-4">
+              🦁
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold mb-2">Xotira</span>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Juftini Top</h3>
+            <p class="text-sm font-semibold text-slate-500 mb-5">
+              Quvnoq kartochkalarni oching va bir xil rasmlarning juftini toping!
+            </p>
+          </div>
+          <button onclick="openGame('memory')" class="btn-kid w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold shadow-md border-b-4 border-emerald-700">
+            O'ynash ▶️
+          </button>
+        </article>
+
+        <!-- 3. Yulduz Ushlagich -->
+        <article data-category="reaksiya" class="game-card bg-white rounded-[1.75rem] p-5 border-4 border-amber-200 shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-md mb-4">
+              🌟
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-extrabold mb-2">Reaksiya</span>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Yulduz Ushlagich</h3>
+            <p class="text-sm font-semibold text-slate-500 mb-5">
+              30 soniyada tushayotgan yulduz va olmoslarni ushlang, bulutlardan ehtiyot bo'ling!
+            </p>
+          </div>
+          <button onclick="openGame('catcher')" class="btn-kid w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-display font-bold shadow-md border-b-4 border-amber-700">
+            O'ynash ▶️
+          </button>
+        </article>
+
+        <!-- 4. Ranglar va So'zlar -->
+        <article data-category="mantiq" class="game-card bg-white rounded-[1.75rem] p-5 border-4 border-pink-200 shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-3xl shadow-md mb-4">
+              🎨
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-extrabold mb-2">Mantiq</span>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Ranglar va So'zlar</h3>
+            <p class="text-sm font-semibold text-slate-500 mb-5">
+              So'zning ma'nosi yoki yozuv rangini topib, diqqat va mantiqni sinab ko'ring!
+            </p>
+          </div>
+          <button onclick="openGame('colors')" class="btn-kid w-full py-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-display font-bold shadow-md border-b-4 border-pink-700">
+            O'ynash ▶️
+          </button>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- O'YIN MODAL OYNASI -->
+  <div id="gameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="modal-pop w-full max-w-xl bg-white rounded-[2rem] border-4 border-indigo-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Modal boshi -->
+      <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+        <h3 id="modalTitle" class="font-display text-2xl font-bold flex items-center gap-2">🎮 O'yin</h3>
+        <button onclick="closeGameModal()" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-xl transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal ichki o'yin maydoni -->
+      <div id="gameArena" class="p-5 sm:p-6 overflow-y-auto flex-1">
+        <!-- O'yin shu yerga yuklanadi -->
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER (OTA-ONALAR UCHUN) -->
+  <footer class="bg-white border-t-4 border-indigo-100 py-8 px-4 text-center">
+    <div class="max-w-4xl mx-auto">
+      <p class="font-display text-lg font-bold text-indigo-600 mb-1">🛡️ Xavfsiz va Foydali Ta'limiy Muhit</p>
+      <p class="text-sm font-semibold text-slate-500 mb-3">
+        "Kichik Daho" — 8-9 yoshli bolalar uchun maxsus yaratilgan, reklamasiz va rivojlantiruvchi raqamli o'yinlar maydonchasi. Barcha natijalar faqat shu qurilmada saqlanadi.
+      </p>
+      <p class="text-xs font-bold text-slate-400">© 2026 Kichik Daho. Barcha huquqlar himoyalangan.</p>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIKASI -->
+  <script>
+    // ====== HOLAT VA LOCALSTORAGE ======
+    let totalStars = parseInt(localStorage.getItem('kichikDahoStars') || '0', 10);
+    let soundEnabled = localStorage.getItem('kichikDahoSound') !== 'false';
+    let currentGameCleanup = null; // Faol o'yin taymerlarini tozalash uchun
+
+    const BADGES = [
+      { id: 'starter', name: 'Ilk Qadam', icon: '🌱', req: 1, desc: '1 ta yulduzcha' },
+      { id: 'clever', name: 'Zukko O‘quvchi', icon: '⭐', req: 10, desc: '10 ta yulduzcha' },
+      { id: 'champion', name: 'O‘yin Chempioni', icon: '🏅', req: 25, desc: '25 ta yulduzcha' },
+      { id: 'genius', name: 'Kichik Daho', icon: '👑', req: 50, desc: '50 ta yulduzcha' }
+    ];
+
+    // ====== WEB AUDIO API (TOVUSHLAR) ======
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.22);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'win') {
+          const notes = [523, 659, 784, 1046];
+          notes.forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            o.connect(g);
+            g.connect(ctx.destination);
+            g.gain.setValueAtTime(0.12, now + i * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.3);
+            o.start(now + i * 0.12);
+            o.stop(now + i * 0.12 + 0.3);
+          });
+        }
+      } catch (e) {
+        // Audio cheklovlari bo'lsa xato chiqarmaslik
+      }
+    }
+
+    function updateSoundUI() {
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = soundEnabled ? 'Tovush: Yoqilgan' : 'Tovush: O‘chirilgan';
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('kichikDahoSound', String(soundEnabled));
+      updateSoundUI();
+      if (soundEnabled) playSound('pop');
+    }
+
+    // ====== YULDUZCHA VA YUTUQLAR ======
+    function addStars(amount) {
+      totalStars += amount;
+      localStorage.setItem('kichikDahoStars', String(totalStars));
+      renderProgress();
+    }
+
+    function renderProgress() {
+      document.getElementById('totalStarsDisplay').textContent = totalStars;
+      const container = document.getElementById('badgesContainer');
+      container.innerHTML = BADGES.map(b => {
+        const unlocked = totalStars >= b.req;
+        return `
+          <div class="rounded-2xl p-3 text-center border-2 transition-all ${
+            unlocked
+              ? 'bg-gradient-to-b from-amber-50 to-yellow-100 border-amber-300 shadow-sm'
+              : 'bg-slate-100 border-slate-200 opacity-60 grayscale'
+          }">
+            <div class="text-3xl mb-1">${unlocked ? b.icon : '🔒'}</div>
+            <div class="font-display font-bold text-sm text-slate-800">${b.name}</div>
+            <div class="text-xs font-bold ${unlocked ? 'text-emerald-600' : 'text-slate-500'}">
+              ${unlocked ? 'Ochildi! ✓' : b.desc}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Konfetti effekti
+    function spawnConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+      for (let i = 0; i < 20; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (0.9 + Math.random() * 0.8) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1700);
+      }
+    }
+
+    // ====== KATEGORIYA FILTRI ======
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playSound('pop');
+        const cat = btn.dataset.cat;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:border-indigo-300';
+        });
+        btn.className = 'filter-btn btn-kid px-4 py-2 rounded-2xl font-bold text-sm bg-indigo-600 text-white shadow-sm border-2 border-indigo-600';
+
+        document.querySelectorAll('.game-card').forEach(card => {
+          if (cat === 'all' || card.dataset.category === cat) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // ====== MODAL BOSHQARUVI ======
+    const modal = document.getElementById('gameModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const arena = document.getElementById('gameArena');
+
+    function openGame(type) {
+      playSound('pop');
+      if (currentGameCleanup) {
+        currentGameCleanup();
+        currentGameCleanup = null;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (type === 'math') startMathGame();
+      else if (type === 'memory') startMemoryGame();
+      else if (type === 'catcher') startCatcherGame();
+      else if (type === 'colors') startColorsGame();
+    }
+
+    function closeGameModal() {
+      playSound('pop');
+      if (currentGameCleanup) {
+        currentGameCleanup();
+        currentGameCleanup = null;
+      }
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      arena.innerHTML = '';
+    }
+
+    // Modal tashqarisini bosganda yopish
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeGameModal();
+    });
+
+    // =====================================================
+    // 1. TEZKOR MATEMATIKA O'YINI
+    // =====================================================
+    function startMathGame() {
+      modalTitle.innerHTML = '🔢 Tezkor Matematika';
+      let score = 0;
+
+      function nextQuestion() {
+        const ops = ['+', '-', '×'];
+        const op = ops[Math.floor(Math.random() * ops.length)];
+        let a, b, answer;
+
+        if (op === '+') {
+          a = Math.floor(Math.random() * 40) + 5;
+          b = Math.floor(Math.random() * 40) + 5;
+          answer = a + b;
+        } else if (op === '-') {
+          a = Math.floor(Math.random() * 50) + 20;
+          b = Math.floor(Math.random() * (a - 5)) + 1;
+          answer = a - b;
+        } else {
+          a = Math.floor(Math.random() * 9) + 2;
+          b = Math.floor(Math.random() * 9) + 2;
+          answer = a * b;
+        }
+
+        const options = new Set([answer]);
+        while (options.size < 4) {
+          const offset = Math.floor(Math.random() * 11) - 5;
+          const wrong = answer + (offset === 0 ? 3 : offset);
+          if (wrong >= 0) options.add(wrong);
+        }
+        const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+
+        arena.innerHTML = `
+          <div class="flex justify-between items-center mb-5 bg-sky-50 px-4 py-2.5 rounded-2xl border-2 border-sky-200">
+            <span class="font-bold text-sky-800">To'g'ri javoblar: <span id="mathScore">${score}</span></span>
+            <span class="font-bold text-amber-600">+1 ⭐ har bir to'g'ri javob</span>
+          </div>
+
+          <div class="text-center py-6 px-4 rounded-3xl bg-gradient-to-br from-sky-100 to-indigo-100 border-4 border-sky-200 mb-6">
+            <div class="text-sm font-bold text-indigo-500 mb-2">Misolni yeching:</div>
+            <div class="font-display text-4xl sm:text-5xl font-bold text-slate-800">
+              ${a} ${op} ${b} = ?
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            ${shuffled.map(opt => `
+              <button class="math-opt btn-kid py-4 rounded-2xl bg-white hover:bg-indigo-50 text-slate-800 font-display text-2xl font-bold border-4 border-slate-200 shadow-sm" data-val="${opt}">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="mathFeedback" class="text-center font-display font-bold text-lg h-8"></div>
+        `;
+
+        const feedback = document.getElementById('mathFeedback');
+        let answered = false;
+
+        arena.querySelectorAll('.math-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (answered) return;
+            answered = true;
+            const val = parseInt(btn.dataset.val, 10);
+            if (val === answer) {
+              score++;
+              addStars(1);
+              playSound('correct');
+              spawnConfetti();
+              btn.classList.remove('bg-white', 'border-slate-200');
+              btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+              feedback.className = 'text-center font-display font-bold text-lg h-8 text-emerald-600';
+              feedback.textContent = 'Barakalla! To‘g‘ri javob! 🎉';
+            } else {
+              playSound('wrong');
+              btn.classList.remove('bg-white', 'border-slate-200');
+              btn.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
+              feedback.className = 'text-center font-display font-bold text-lg h-8 text-rose-600';
+              feedback.textContent = `Afsus! To‘g‘ri javob: ${answer} edi 😊`;
+            }
+            setTimeout(nextQuestion, 1100);
+          });
+        });
+      }
+
+      nextQuestion();
+    }
+
+    // =====================================================
+    // 2. JUFTINI TOP (XOTIRA O'YINI)
+    // =====================================================
+    function startMemoryGame() {
+      modalTitle.innerHTML = '🦁 Juftini Top';
+      const emojis = ['🐼', '🍓', '🚀', '🐬', '🦄', '🍕', '⚽', '🌈'];
+      const deck = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+      let flipped = [];
+      let matchedCount = 0;
+      let moves = 0;
+      let lockBoard = false;
+
+      arena.innerHTML = `
+        <div class="flex justify-between items-center mb-4 bg-emerald-50 px-4 py-2.5 rounded-2xl border-2 border-emerald-200">
+          <span class="font-bold text-emerald-800">Urinishlar: <span id="memMoves">0</span></span>
+          <span class="font-bold text-emerald-700">Topildi: <span id="memPairs">0</span>/8</span>
+        </div>
+
+        <div id="memoryGrid" class="grid grid-cols-4 gap-2.5 sm:gap-3 mb-4">
+          ${deck.map((emoji, idx) => `
+            <button class="memory-card h-16 sm:h-20 focus:outline-none" data-emoji="${emoji}" data-idx="${idx}">
+              <div class="memory-card-inner">
+                <div class="memory-face bg-gradient-to-br from-emerald-400 to-teal-500 text-white text-2xl font-display font-bold border-b-4 border-teal-700 shadow-sm">
+                  ?
+                </div>
+                <div class="memory-face memory-back bg-amber-50 border-4 border-amber-300 text-3xl sm:text-4xl shadow-sm">
+                  ${emoji}
+                </div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+
+        <div id="memStatus" class="text-center font-display font-bold text-lg text-emerald-600 min-h-[2rem]"></div>
+        <div class="text-center mt-2">
+          <button onclick="startMemoryGame()" class="btn-kid px-5 py-2 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-sm">
+            🔄 Qaytadan boshlash
+          </button>
+        </div>
+      `;
+
+      const cards = arena.querySelectorAll('.memory-card');
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          if (lockBoard || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+          playSound('pop');
+          card.classList.add('flipped');
+          flipped.push(card);
+
+          if (flipped.length === 2) {
+            moves++;
+            document.getElementById('memMoves').textContent = moves;
+            const [c1, c2] = flipped;
+            if (c1.dataset.emoji === c2.dataset.emoji) {
+              c1.classList.add('matched');
+              c2.classList.add('matched');
+              flipped = [];
+              matchedCount++;
+              document.getElementById('memPairs').textContent = matchedCount;
+              playSound('correct');
+
+              if (matchedCount === 8) {
+                addStars(5);
+                playSound('win');
+                spawnConfetti();
+                document.getElementById('memStatus').innerHTML = `Ura! Hammasini topdingiz! +5 ⭐ qo'shildi! 🎉`;
+              }
+            } else {
+              lockBoard = true;
+              setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                flipped = [];
+                lockBoard = false;
+              }, 700);
+            }
+          }
+        });
+      });
+    }
+
+    // =====================================================
+    // 3. YULDUZ USHLAGICH (REAKSIYA O'YINI)
+    // =====================================================
+    function startCatcherGame() {
+      modalTitle.innerHTML = '🌟 Yulduz Ushlagich';
+      let score = 0;
+      let timeLeft = 30;
+      let gameActive = true;
+
+      arena.innerHTML = `
+        <div class="flex justify-between items-center mb-3 bg-amber-50 px-4 py-2.5 rounded-2xl border-2 border-amber-200">
+          <span class="font-bold text-amber-800">Ball: <span id="catchScore">0</span></span>
+          <span class="font-bold text-rose-600">⏱️ <span id="catchTime">30</span> soniya</span>
+        </div>
+
+        <p class="text-center text-xs sm:text-sm font-bold text-slate-500 mb-3">
+          ⭐ (+1) va 💎 (+2) ni ushlang! ⛈️ (-1) dan qoching!
+        </p>
+
+        <div id="catcherBox" class="relative w-full h-72 sm:h-80 rounded-3xl bg-gradient-to-b from-sky-300 via-sky-200 to-indigo-100 border-4 border-sky-300 overflow-hidden shadow-inner">
+          <!-- Tushuvchi narsalar shu yerda paydo bo'ladi -->
+        </div>
+
+        <div id="catchFooter" class="text-center mt-4 font-display font-bold text-lg text-slate-700"></div>
+      `;
+
+      const box = document.getElementById('catcherBox');
+      const items = [
+        { emoji: '⭐', pts: 1, chance: 0.5 },
+        { emoji: '💎', pts: 2, chance: 0.25 },
+        { emoji: '⛈️', pts: -1, chance: 0.25 }
+      ];
+
+      function spawnItem() {
+        if (!gameActive) return;
+        const r = Math.random();
+        let chosen = items[0];
+        if (r > 0.75) chosen = items[2];
+        else if (r > 0.5) chosen = items[1];
+
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'catcher-item text-4xl sm:text-5xl focus:outline-none';
+        el.textContent = chosen.emoji;
+
+        const maxLeft = Math.max(10, box.clientWidth - 56);
+        el.style.left = Math.random() * maxLeft + 'px';
+        el.style.top = '-50px';
+        box.appendChild(el);
+
+        let y = -50;
+        const speed = 2.2 + Math.random() * 2.2;
+
+        const fallTimer = setInterval(() => {
+          if (!gameActive) {
+            clearInterval(fallTimer);
+            el.remove();
+            return;
+          }
+          y += speed;
+          el.style.top = y + 'px';
+          if (y > box.clientHeight + 20) {
+            clearInterval(fallTimer);
+            el.remove();
+          }
+        }, 25);
+
+        el.addEventListener('click', () => {
+          if (!gameActive) return;
+          score = Math.max(0, score + chosen.pts);
+          document.getElementById('catchScore').textContent = score;
+          if (chosen.pts > 0) {
+            playSound('correct');
+          } else {
+            playSound('wrong');
+          }
+          clearInterval(fallTimer);
+          el.remove();
+        });
+      }
+
+      const spawnInterval = setInterval(spawnItem, 650);
+      const clockInterval = setInterval(() => {
+        timeLeft--;
+        const timeEl = document.getElementById('catchTime');
+        if (timeEl) timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          gameActive = false;
+          clearInterval(spawnInterval);
+          clearInterval(clockInterval);
+          const earned = Math.max(1, Math.floor(score / 3));
+          addStars(earned);
+          playSound('win');
+          spawnConfetti();
+          const footer = document.getElementById('catchFooter');
+          if (footer) {
+            footer.innerHTML = `
+              <div class="text-emerald-600 mb-3">Vaqt tugadi! Natija: ${score} ball (+${earned} ⭐) 🎉</div>
+              <button onclick="startCatcherGame()" class="btn-kid px-6 py-2.5 rounded-2xl bg-amber-500 text-white font-display font-bold shadow-md">
+                Yana o'ynash 🔄
+              </button>
+            `;
+          }
+        }
+      }, 1000);
+
+      currentGameCleanup = () => {
+        gameActive = false;
+        clearInterval(spawnInterval);
+        clearInterval(clockInterval);
+      };
+    }
+
+    // =====================================================
+    // 4. RANGLAR VA SO'ZLAR (MANTIQ O'YINI)
+    // =====================================================
+    function startColorsGame() {
+      modalTitle.innerHTML = "🎨 Ranglar va So'zlar";
+      const palette = [
+        { name: 'QIZIL', hex: '#ef4444' },
+        { name: 'KO‘K', hex: '#3b82f6' },
+        { name: 'YASHIL', hex: '#10b981' },
+        { name: 'SARIQ', hex: '#f59e0b' }
+      ];
+      let score = 0;
+
+      function nextRound() {
+        const wordObj = palette[Math.floor(Math.random() * palette.length)];
+        const colorObj = palette[Math.floor(Math.random() * palette.length)];
+        const mode = Math.random() > 0.5 ? 'color' : 'meaning';
+        const correct = mode === 'color' ? colorObj.name : wordObj.name;
+
+        arena.innerHTML = `
+          <div class="flex justify-between items-center mb-4 bg-pink-50 px-4 py-2.5 rounded-2xl border-2 border-pink-200">
+            <span class="font-bold text-pink-800">To'g'ri: ${score}</span>
+            <span class="font-bold text-amber-600">+1 ⭐ har bir to'g'ri javob</span>
+          </div>
+
+          <div class="text-center p-6 rounded-3xl bg-slate-50 border-4 border-pink-200 mb-5">
+            <div class="inline-block px-4 py-1.5 rounded-full text-sm font-extrabold mb-3 ${
+              mode === 'color' ? 'bg-purple-100 text-purple-700' : 'bg-pink-100 text-pink-700'
+            }">
+              ${mode === 'color' ? '👁️ YOZUV RANGINI tanlang!' : "📖 SO'Z MA'NOSINI tanlang!"}
+            </div>
+            <div class="font-display text-5xl sm:text-6xl font-bold tracking-wide" style="color: ${colorObj.hex};">
+              ${wordObj.name}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            ${palette.map(p => `
+              <button class="color-btn btn-kid py-3.5 rounded-2xl bg-white hover:bg-slate-50 font-display text-xl font-bold border-4 border-slate-200 shadow-sm text-slate-800" data-name="${p.name}">
+                ${p.name}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="colorFeedback" class="text-center font-display font-bold text-lg h-8"></div>
+        `;
+
+        let locked = false;
+        const feedback = document.getElementById('colorFeedback');
+        arena.querySelectorAll('.color-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (locked) return;
+            locked = true;
+            if (btn.dataset.name === correct) {
+              score++;
+              addStars(1);
+              playSound('correct');
+              spawnConfetti();
+              btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+              feedback.className = 'text-center font-display font-bold text-lg h-8 text-emerald-600';
+              feedback.textContent = 'Zo‘r! Diqqatingiz kuchli ekan! ⭐';
+            } else {
+              playSound('wrong');
+              btn.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
+              feedback.className = 'text-center font-display font-bold text-lg h-8 text-rose-600';
+              feedback.textContent = `To‘g‘ri javob: ${correct} edi! 😊`;
+            }
+            setTimeout(nextRound, 1000);
+          });
+        });
+      }
+
+      nextRound();
+    }
+
+    // Sahifa yuklanganda ishga tushirish
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSoundUI();
+      renderProgress();
+    });
+  </script>
+</body>
+</html>
